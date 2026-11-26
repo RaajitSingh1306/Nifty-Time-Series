@@ -38,7 +38,7 @@ Given 12 years of daily Nifty 50 closes (2014 to 2026) and annual Indian CPI inf
 - **Deconstructs Time Series Components**: Splits the Nifty 50 series into secular trend, seasonal and residual components of weekly-average closes via classical multiplicative decomposition (period = 52); the seasonal component is weak and likely an artefact.
 - **Analyzes Serial Correlation**: Computes Autocorrelation (ACF) and Partial Autocorrelation (PACF) functions up to 30 lags to test for memory structures.
 - **Estimates ARIMA Models**: Fits parsimonious $ARIMA(1,0,1)$ specifications on stationary return series.
-- **Evaluates Out-of-Sample Forecasts**: Quantifies forecast shrinkage and shows that linear predictions degenerate to the historical sample mean.
+- **Evaluates Out-of-Sample Forecasts**: Compares a static multi-step forecast (decays to the train mean by construction) with a one-step-ahead forecast, the test that can detect skill; one-step R-squared vs the train mean is 0.0006.
 - **Contextualizes Macro Inflation**: Compares annual Indian CPI inflation (2014 to 2026, from `indianCPI_1960_feb26.csv`) with yearly average Nifty returns (13 points: r = +0.381; r = +0.190 for 2014 to 2025, which drops only the partial year 2026; r = -0.040 for 2015 to 2025; none significant at 5%, so sign and size depend on which years are included; descriptive only).
 
 ---
@@ -48,7 +48,7 @@ Given 12 years of daily Nifty 50 closes (2014 to 2026) and annual Indian CPI inf
 A common trap in quantitative finance is forcing machine learning algorithms onto raw price levels or daily returns expecting directional alpha. This research demonstrates systematically why that approach fails:
 
 - **Prices are Non-Stationary**: Index levels exhibit stochastic drift and unit roots; training models directly on non-stationary price levels produces spurious regressions.
-- **Returns Behave as Near-Random Walks**: At daily intervals, information is rapidly priced in. Past return signs provide virtually zero statistical leverage for predicting tomorrow's return direction.
+- **No Usable Linear Signal in Daily Returns**: At daily intervals, information is rapidly priced in. Past return signs provide virtually zero statistical leverage for predicting tomorrow's return direction.
 - **Signal Lives in Variance, Not Mean Drift**: While daily directional mean return is unpredictable (out-of-sample R-squared about 0), return **variance** exhibits significant volatility clustering (Mandelbrot, 1963).
 - **The Empirical Null Result as a Foundational Stepping Stone**: Proving the null result on first-moment return drift (R-squared about 0) provides the mathematical and economic justification for shifting focus to second-moment modeling (GARCH and Hidden Markov Models) in the Volatility Intelligence Platform.
 
@@ -136,7 +136,7 @@ A common trap in quantitative finance is forcing machine learning algorithms ont
 4. **Autocorrelation Analysis**: Compute and plot ACF and PACF across 30 daily lags with 95% white-noise bounds ($\pm 1.96/\sqrt{N}$). Bar counts are computed against this flat bound; the shaded ACF band in the plot is the statsmodels default Bartlett band, which widens with lag, so counts read off the plot can differ.
 5. **ARIMA Model Specification**: Fit parsimonious $ARIMA(1,0,1)$ model:
    $$r_t = c + \phi_1 r_{t-1} + \theta_1 \epsilon_{t-1} + \epsilon_t$$
-6. **Coefficient Testing & Forecast Evaluation**: Evaluate statistical significance of $\phi_1$ and $\theta_1$; generate out-of-sample forecast and demonstrate shrinkage to historical mean.
+6. **Coefficient Testing & Forecast Evaluation**: Evaluate statistical significance of $\phi_1$ and $\theta_1$; generate a static multi-step and a one-step-ahead out-of-sample forecast and compare both with the zero and train-mean forecasts.
 7. **Macroeconomic CPI Analysis**: Parse `indianCPI_1960_feb26.csv` and compare 2014 to 2026 annual inflation with yearly average Nifty returns (descriptive; only 2026 is a partial year: 2014 has 240 daily closes, 2026 has 40).
 8. **Artifact Generation**: Export all diagnostic plots to the `output/` directory.
 
@@ -147,9 +147,9 @@ A common trap in quantitative finance is forcing machine learning algorithms ont
 | Problem | Impact | How We Got Around It |
 | --- | --- | --- |
 | **Raw price series is non-stationary** (unit root present) | Cannot apply ARIMA or linear time-series econometric models directly on raw price levels — producing spurious regressions and invalid statistical inferences | Converted prices to **simple daily returns** ($r_t = P_t/P_{t-1} - 1$), which the Augmented Dickey-Fuller test confirmed is stationary at the 1% significance level ($p < 0.001$, ADF statistic $-15.36$, 11 lags) |
-| **ARIMA coefficients were statistically insignificant** | Both AR(1) and MA(1) parameters had $p > 0.05$, meaning the model could not detect linear predictive structure in daily returns | Accepted the **null result as the core empirical finding** — this is consistent with the weak-form Efficient Market Hypothesis (EMH). Daily returns behave as near-random walks, motivating the architectural pivot toward second-moment volatility modeling |
+| **ARIMA coefficients were statistically insignificant** | Both AR(1) and MA(1) parameters had $p > 0.05$, meaning the model could not detect linear predictive structure in daily returns | Accepted the **null result as the core empirical finding** — this is consistent with the weak-form Efficient Market Hypothesis (EMH). No identifiable linear AR/MA signal in daily returns (the fitted ar and ma nearly cancel with large standard errors, so the p-values mean weakly identified; Ljung-Box at lag 10 still rejects white noise), motivating the architectural pivot toward second-moment volatility modeling |
 | **Overfitting temptation** with higher-order ARIMA(p,d,q) | Fitting ARIMA(5,1,5) or higher orders would capture transient noise and create false illusion of in-sample explanatory power | Deliberately restricted to **parsimonious ARIMA(1,0,1)** — the minimal non-trivial specification. ACF/PACF show small but detectable serial correlation (8 of 30 ACF and 7 of 30 PACF bars outside the 95% bounds; lag-1 ACF -0.014), far too small to give a usable forecast, so higher orders were not pursued |
-| **ARIMA forecast collapsed to the sample mean** | Out-of-sample directional predictions flatlined at near-zero drift while realized market prices fluctuated wildly | Documented this expected econometric reality as visual proof (saved as `arima_forecast.png`), confirming that return-level forecasting is futile and directing quantitative attention to variance-process modeling (GARCH, HMM) |
+| **Multi-step ARIMA forecast collapsed to the sample mean** | Out-of-sample directional predictions flatlined at near-zero drift while realized market prices fluctuated wildly | Recognised this as a property of the multi-step test (any stationary ARMA decays to its mean), added a one-step-ahead forecast (`arima_forecast.png` shows both), found no measurable skill there either (R-squared vs train mean 0.0006), and directed quantitative attention to variance-process modeling (GARCH, HMM) |
 
 ---
 
@@ -169,7 +169,9 @@ ADF run (window 2014-01-02 to 2026-02-27; 2,988 prices, 2,987 returns; statsmode
 - **$\phi_1$ (Autoregressive Lag 1)**: Statistically insignificant ($p = 0.710$).
 - **$\theta_1$ (Moving Average Lag 1)**: Statistically insignificant ($p = 0.704$).
 - **Model R-squared**: in-sample -2.5e-5; out-of-sample vs train mean 3.8e-6 (both about 0; source: output/results.json).
-- **Out-of-Sample Forecast**: Degenerates to the train-sample mean (out-of-sample R-squared vs train mean about 0).
+- **Static multi-step forecast**: degenerates to the train-sample mean by construction (out-of-sample R-squared vs train mean 3.8e-6).
+- **One-step-ahead forecast** (parameters fixed from train, test returns fed in as they arrive): RMSE 0.007990, R-squared vs train mean 0.0006. Direction hit rate 53.18% equals the share of up days in the test set (53.18%), the same as an always-up forecast.
+- **Weak identification**: ar = 0.391 (se 1.05), ma = -0.397 (se 1.05). The two terms nearly cancel, so the model is close to a constant plus noise. Ljung-Box at lag 10 on returns gives p = 1.5e-8, rejecting white noise: the series has structure that ARIMA(1,0,1) does not capture. Source: `output/results.json`.
 - **Out-of-Sample RMSE** (chronological 80/20 split): ARIMA 0.007992, train-mean forecast 0.007992, zero forecast 0.008004; ARIMA is 0.15% better than a zero forecast. Source: `output/results.json`.
 
 ### Econometric Interpretation
@@ -247,7 +249,7 @@ Select **Run All Cells**. The notebook will:
 | `output/nifty_overview.png` | Dual-panel visualization showing 12-year Nifty 50 closing price curve and daily simple return oscillations. |
 | `output/decomposition.png` | Multiplicative decomposition of weekly-average closes (period 52) into trend, seasonal and residual components; seasonality is weak and likely an artefact. |
 | `output/acf_pacf.png` | Bounds over 30 lags: 8 of 30 ACF and 7 of 30 PACF bars fall outside; lag-1 ACF is -0.014 (economically negligible). |
-| `output/arima_forecast.png` | Visual proof of forecast shrinkage: ARIMA projections flatline at zero drift while realized prices fluctuate. |
+| `output/arima_forecast.png` | Multi-step and one-step ARIMA forecasts vs realized returns; the multi-step line is flat at the train mean by construction. |
 | `output/inflation_analysis.png` | Yearly average Nifty return vs Indian CPI inflation, 2014 to 2026 (13 points; r = +0.381, falling to -0.040 on 2015 to 2025; descriptive). |
 
 ---
@@ -267,7 +269,7 @@ Nifty-Time-Series (Proves return levels are unpredictable)
 Volatility Intelligence Platform (Models return variance & volatility clustering)
        ├── GARCH(1,1) conditional volatility
        ├── 3-state Gaussian Hidden Markov Model (unsupervised regime discovery)
-       ├── XGBoost forward-looking predictive layer (AUC 0.7453)
+       ├── XGBoost forward-looking predictive layer (AUC: see the VIP README)
        └── Next.js 14 Web Dashboard + FastAPI service
        │
        ▼
