@@ -100,7 +100,7 @@ A common trap in quantitative finance is forcing machine learning algorithms ont
 
 | Library / Tool | Tested version | Purpose | Rationale |
 | --- | --- | --- | --- |
-| **Python** | `3.15.0rc2` (release candidate; every version in this table is recorded in `output/results.json` under env) | Core programming runtime | High-performance ecosystem for scientific computing and econometrics |
+| **Python** | `3.12.5` (every version in this table is recorded in `output/results.json` under env) | Core programming runtime | High-performance ecosystem for scientific computing and econometrics |
 | **statsmodels** | `0.15.0` | Econometric modeling | Industry-standard suite for ADF unit-root tests, ACF/PACF, and ARIMA estimation |
 | **yfinance** | `1.8.0` | Market data ingestion | Direct, programmatic retrieval of 12 years of Nifty 50 (`^NSEI`) daily closes |
 | **pandas** | `3.1.1` | Time series manipulation | Datetime indexing, daily return calculation, and CPI tabular parsing |
@@ -203,7 +203,7 @@ Nifty-Time-Series/
 
 ### Prerequisites
 
-- Python: the recorded run used 3.15.0rc2 (a release candidate); exact package versions are in requirements.txt
+- Python: the recorded run used 3.12.5; exact package versions are in requirements.txt
 - Jupyter Notebook or JupyterLab
 
 ### 1. Environment Setup
