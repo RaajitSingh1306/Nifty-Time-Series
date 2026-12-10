@@ -39,7 +39,7 @@ Given 12 years of daily Nifty 50 closes (2014 to 2026) and annual Indian CPI inf
 - **Analyzes Serial Correlation**: Computes Autocorrelation (ACF) and Partial Autocorrelation (PACF) functions up to 30 lags to test for memory structures.
 - **Estimates ARIMA Models**: Fits parsimonious $ARIMA(1,0,1)$ specifications on stationary return series.
 - **Evaluates Out-of-Sample Forecasts**: Compares a static multi-step forecast (decays to the train mean by construction) with a one-step-ahead forecast, the test that can detect skill; one-step R-squared vs the train mean is 0.0006.
-- **Contextualizes Macro Inflation**: Compares annual Indian CPI inflation (2014 to 2026, from `indianCPI_1960_feb26.csv`) with yearly average Nifty returns (13 points: r = +0.381; r = +0.190 for 2014 to 2025, which drops only the partial year 2026; r = -0.040 for 2015 to 2025; none significant at 5%, so sign and size depend on which years are included; descriptive only).
+- **Contextualizes Macro Inflation**: Compares annual Indian CPI inflation (2014 to 2024 World Bank actuals, from `indianCPI_1960_feb26.csv`) with compounded yearly Nifty returns (see `output/results.json`).
 
 ---
 
@@ -100,7 +100,7 @@ A common trap in quantitative finance is forcing machine learning algorithms ont
 
 | Library / Tool | Tested version | Purpose | Rationale |
 | --- | --- | --- | --- |
-| **Python** | `3.12.5` (every version in this table is recorded in `output/results.json` under env) | Core programming runtime | High-performance ecosystem for scientific computing and econometrics |
+| **Python** | `3.15.2` (every version in this table is recorded in `output/results.json` under env) | Core programming runtime | High-performance ecosystem for scientific computing and econometrics |
 | **statsmodels** | `0.15.0` | Econometric modeling | Industry-standard suite for ADF unit-root tests, ACF/PACF, and ARIMA estimation |
 | **yfinance** | `1.8.0` | Market data ingestion | Direct, programmatic retrieval of 12 years of Nifty 50 (`^NSEI`) daily closes |
 | **pandas** | `3.1.1` | Time series manipulation | Datetime indexing, daily return calculation, and CPI tabular parsing |
@@ -120,7 +120,7 @@ A common trap in quantitative finance is forcing machine learning algorithms ont
 - **Macroeconomic Inflation Data**:
   - **Asset**: Indian Consumer Price Index (CPI).
   - **Source**: `indianCPI_1960_feb26.csv`.
-  - **Horizon**: 1960 to 2026, annual observations (World Bank indicator FP.CPI.TOTL.ZG); only 2014 to 2026 is used, with a caveat: the 2025 (2.8) and 2026 (3.2) values look like estimates, not published actuals (every other year has 9 decimals, and the file is dated Feb 2026, so a full-year 2026 figure cannot have been observed); their source was not verified.
+  - **Horizon**: 1960 to 2024 annual World Bank observations (`FP.CPI.TOTL.ZG`); only 2014 to 2024 (11 complete calendar years) is used for the correlation analysis.
 - **Preprocessing Applied**:
   - Simple daily return: $r_t = P_t / P_{t-1} - 1$ (pandas pct_change).
   - Conversion of non-stationary raw price levels to simple daily returns.
@@ -137,7 +137,7 @@ A common trap in quantitative finance is forcing machine learning algorithms ont
 5. **ARIMA Model Specification**: Fit parsimonious $ARIMA(1,0,1)$ model:
    $$r_t = c + \phi_1 r_{t-1} + \theta_1 \epsilon_{t-1} + \epsilon_t$$
 6. **Coefficient Testing & Forecast Evaluation**: Evaluate statistical significance of $\phi_1$ and $\theta_1$; generate a static multi-step and a one-step-ahead out-of-sample forecast and compare both with the zero and train-mean forecasts.
-7. **Macroeconomic CPI Analysis**: Parse `indianCPI_1960_feb26.csv` and compare 2014 to 2026 annual inflation with yearly average Nifty returns (descriptive; only 2026 is a partial year: 2014 has 240 daily closes, 2026 has 40).
+7. **Macroeconomic CPI Analysis**: Parse `indianCPI_1960_feb26.csv` and compare 2014 to 2024 annual inflation with compounded yearly Nifty returns (11 complete calendar years).
 8. **Artifact Generation**: Export all diagnostic plots to the `output/` directory.
 
 ---
@@ -203,7 +203,7 @@ Nifty-Time-Series/
 
 ### Prerequisites
 
-- Python: the recorded run used 3.12.5; exact package versions are in requirements.txt
+- Python: the recorded run used 3.15.2; exact package versions are in requirements.txt
 - Jupyter Notebook or JupyterLab
 
 ### 1. Environment Setup
@@ -250,7 +250,7 @@ Select **Run All Cells**. The notebook will:
 | `output/decomposition.png` | Multiplicative decomposition of weekly-average closes (period 52) into trend, seasonal and residual components; seasonality is weak and likely an artefact. |
 | `output/acf_pacf.png` | Bounds over 30 lags: 8 of 30 ACF and 7 of 30 PACF bars fall outside; lag-1 ACF is -0.014 (economically negligible). |
 | `output/arima_forecast.png` | Multi-step and one-step ARIMA forecasts vs realized returns; the multi-step line is flat at the train mean by construction. |
-| `output/inflation_analysis.png` | Yearly average Nifty return vs Indian CPI inflation, 2014 to 2026 (13 points; r = +0.381, falling to -0.040 on 2015 to 2025; descriptive). |
+| `output/inflation_analysis.png` | Compounded yearly Nifty return vs Indian CPI inflation, 2014 to 2024 (11 points; r = +0.107, descriptive). |
 
 ---
 
@@ -262,23 +262,9 @@ As an econometric research notebook, this project does not run as a persistent s
 
 ## 13. Connected Portfolio Projects
 
-```text
-Nifty-Time-Series (Proves return levels are unpredictable)
-       │
-       ▼
-Volatility Intelligence Platform (Models return variance & volatility clustering)
-       ├── GARCH(1,1) conditional volatility
-       ├── 3-state Gaussian Hidden Markov Model (unsupervised regime discovery)
-       ├── XGBoost forward-looking predictive layer (AUC: see the VIP README)
-       └── Next.js 14 Web Dashboard + FastAPI service
-       │
-       ▼
-Nifty Sector Rotation Strategy (Exploits cross-sectional relative momentum)
-```
-
-- **[Volatility Intelligence Platform](https://github.com/RaajitSingh1306/volatility-intelligence-platform)**: Flagship ML platform directly motivated by this null result; models second-moment volatility clustering using GARCH and HMM.
-- **[Nifty Sector Rotation](https://github.com/RaajitSingh1306/Nifty-Sector-Rotation)**: Shifts from single-index time-series prediction to cross-sectional relative momentum across 10 sectors.
-- **[Finance KPI](https://github.com/RaajitSingh1306/Finance_Kpi)**: Single-ticker KPI engine using the same simple-return formulation.
+- [Volatility Intelligence Platform](https://github.com/RaajitSingh1306/volatility-intelligence-platform)
+- [Nifty Sector Rotation](https://github.com/RaajitSingh1306/Nifty-Sector-Rotation)
+- [Finance KPI](https://github.com/RaajitSingh1306/Finance_Kpi)
 
 ---
 
