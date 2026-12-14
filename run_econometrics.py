@@ -1,8 +1,8 @@
 """Deterministic CLI reproduction & verification harness for Nifty-Time-Series.
 
 Usage:
-    python run_econometrics.py           # run full econometrics suite, save output/results.json, plots & Readme.md
-    python run_econometrics.py --check   # fast offline verification of saved JSON, CPI CSV & Readme.md sync
+    python run_econometrics.py           # run full econometrics suite, save output/results.json, plots & README.md
+    python run_econometrics.py --check   # fast offline verification of saved JSON, CPI CSV & README.md sync
     python run_econometrics.py --refresh # re-download 2014-01-01..2026-03-01 ^NSEI via yfinance if online
 """
 from __future__ import annotations
@@ -31,7 +31,7 @@ DATA_CSV = ROOT / "data" / "nsei_2014_2026.csv"
 CPI_CSV = ROOT / "indianCPI_1960_feb26.csv"
 OUT_DIR = ROOT / "output"
 RESULTS_JSON = OUT_DIR / "results.json"
-README_MD = ROOT / "Readme.md"
+README_MD = ROOT / "README.md"
 START = "<!-- RESULTS:START -->"
 END = "<!-- RESULTS:END -->"
 
@@ -255,7 +255,7 @@ def build_results_block(res: dict) -> str:
 def sync_readme(res: dict, check_only: bool = False) -> int:
     raw = README_MD.read_text(encoding="utf-8")
     if START not in raw or END not in raw:
-        print("FAIL: Readme.md missing RESULTS markers.")
+        print("FAIL: README.md missing RESULTS markers.")
         return 1
     block = build_results_block(res)
     head, rest = raw.split(START, 1)
@@ -263,12 +263,12 @@ def sync_readme(res: dict, check_only: bool = False) -> int:
     expected = head + START + "\n" + block + END + tail
     if check_only:
         if raw != expected:
-            print("FAIL: Nifty-Time-Series Readme.md is out of sync with output/results.json.")
+            print("FAIL: Nifty-Time-Series README.md is out of sync with output/results.json.")
             return 1
-        print("PASS: Nifty-Time-Series results.json, CPI CSV (1960-2024), and Readme.md are in sync.")
+        print("PASS: Nifty-Time-Series results.json, CPI CSV (1960-2024), and README.md are in sync.")
         return 0
     README_MD.write_text(expected, encoding="utf-8", newline="\n")
-    print("Updated Readme.md from output/results.json")
+    print("Updated README.md from output/results.json")
     return 0
 
 
@@ -399,7 +399,7 @@ def check_only() -> int:
         return 1
     readme_txt = README_MD.read_text(encoding="utf-8")
     if "analysed for 2014–2026" in readme_txt or "1960–2026" in readme_txt or "1960 to 2026" in readme_txt:
-        print("FAIL: stale 2026 CPI date-range text still present in Readme.md")
+        print("FAIL: stale 2026 CPI date-range text still present in README.md")
         return 1
     return sync_readme(res, check_only=True)
 

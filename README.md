@@ -3,7 +3,7 @@
 [![Empirical Econometrics](https://img.shields.io/badge/Econometrics-ADF%20%7C%20ARIMA-blue)](#8-results--evaluation)
 [![Stationarity](https://img.shields.io/badge/Returns%20Stationarity-p%20%3C%200.001-emerald)](#8-results--evaluation)
 [![EMH Verification](https://img.shields.io/badge/EMH%20Baseline-Consistent%20(Null%20Result)-purple)](#2-why-it-was-built)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](#16-license--disclaimer)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](#15-license--disclaimer)
 
 An empirical quantitative econometrics research study and reproducible CLI (`run_econometrics.py`) investigating the predictability of daily **Nifty 50 (`^NSEI`)** prices and returns (`2014–2026`), alongside annual World Bank Indian CPI inflation (`1960–2024`, analysed for `2014–2024`). The project tests stationarity under **ADF + KPSS**, formal log-return calendar seasonality, and **ARIMA** order selection (`AIC`/`BIC` grid + out-of-sample forecasts). The core first-moment finding is an empirical **null result** ($R^2_{\text{OOS}} \approx 0$), paired with decisive **ARCH-LM** conditional heteroskedasticity ($p < 10^{-30}$) motivating volatility regime modeling downstream.
 
@@ -22,11 +22,10 @@ An empirical quantitative econometrics research study and reproducible CLI (`run
 - [9. Project Structure](#9-project-structure)
 - [10. Getting Started](#10-getting-started)
 - [11. Generated Diagnostic Artifacts](#11-generated-diagnostic-artifacts)
-- [12. Deployment](#12-deployment)
-- [13. Connected Portfolio Projects](#13-connected-portfolio-projects)
-- [14. Limitations & Known Issues](#14-limitations--known-issues)
-- [15. Roadmap / Future Expansion](#15-roadmap--future-expansion)
-- [16. License & Disclaimer](#16-license--disclaimer)
+- [12. Connected Portfolio Projects](#12-connected-portfolio-projects)
+- [13. Limitations & Known Issues](#13-limitations--known-issues)
+- [14. Roadmap / Future Expansion](#14-roadmap--future-expansion)
+- [15. License & Disclaimer](#15-license--disclaimer)
 
 ---
 
@@ -57,39 +56,39 @@ A common trap in quantitative finance is forcing machine learning algorithms ont
 
 ```text
 ┌────────────────────────────────────────────────────────────────────────┐
-│                        DATA INGESTION & SOURCING                       │
+│                        DATA INGESTION & CACHING                        │
 │                                                                        │
-│   ├── Yahoo Finance API ──► Nifty 50 (^NSEI) Daily OHLCV (2014–2026)   │
+│   ├── Cached CSV        ──► data/nsei_2014_2026.csv (--refresh via yf) │
 │   └── Local CSV         ──► Indian World Bank CPI Series (1960–2024)   │
 └───────────────────────────────────┬────────────────────────────────────┘
                                     │
                                     ▼
 ┌────────────────────────────────────────────────────────────────────────┐
 │                     ECONOMETRIC ANALYSIS PIPELINE                      │
-│                             (main.ipynb)                               │
+│                  (run_econometrics.py / main.ipynb)                    │
 │                                                                        │
-│   1. Stationarity Testing (Augmented Dickey-Fuller)                    │
-│      ├── Raw Prices:  ADF = +0.059 (p = 0.963)  ──► Non-Stationary     │
-│      └── Returns:     ADF = -15.36 (p < 0.001)  ──► Stationary I(0)    │
+│   1. Dual Stationarity Testing (ADF + KPSS)                            │
+│      ├── Raw Prices:  ADF = +0.059 (p = 0.963), KPSS = 8.466 ──► I(1)  │
+│      └── Returns:     ADF = -15.362 (p < 0.001), KPSS = 0.033 ──► I(0) │
 │                                                                        │
-│   2. Classical Time Series Decomposition (Trend, Seasonality, Resid)   │
+│   2. Decomposition (period=52) & OLS Month-of-Year F-Test              │
 │                                                                        │
-│   3. Serial Dependence Diagnostics (ACF & PACF up to 30 lags)          │
-│      └── 8/30 ACF, 7/30 PACF lags outside 95% bounds                   │
+│   3. Serial Dependence & Volatility Clustering (30 lags)               │
+│      └── ACF/PACF, Ljung-Box, Engle ARCH-LM (p < 1e-30)                │
 │                                                                        │
-│   4. ARIMA(1,0,1) Fitting & Forecast Evaluation                        │
-│      └── Insignificant coefficients (p > 0.05), Forecast -> Sample Mean│
+│   4. ARIMA(p,0,q) AIC/BIC Grid Search & Forecast Evaluation            │
+│      └── BIC selects ARIMA(0,0,0); ARIMA(1,0,1) OOS R² ≈ 0             │
 │                                                                        │
-│   5. Macro CPI Inflation Contextualization                             │
+│   5. Macro CPI Inflation Contextualization (2014–2024, n = 11)         │
 └───────────────────────────────────┬────────────────────────────────────┘
                                     │
                                     ▼
 ┌────────────────────────────────────────────────────────────────────────┐
 │                     GENERATED RESEARCH ARTIFACTS                       │
 │                                                                        │
-│   output/nifty_overview.png      output/decomposition.png              │
-│   output/acf_pacf.png            output/arima_forecast.png             │
-│   output/inflation_analysis.png                                        │
+│   output/results.json            output/nifty_overview.png             │
+│   output/decomposition.png       output/acf_pacf.png                   │
+│   output/arima_forecast.png      output/inflation_analysis.png         │
 └────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -104,6 +103,7 @@ A common trap in quantitative finance is forcing machine learning algorithms ont
 | **yfinance** | `1.8.0` | Market data ingestion | Direct, programmatic retrieval of 12 years of Nifty 50 (`^NSEI`) daily closes |
 | **pandas** | `3.1.1` | Time series manipulation | Datetime indexing, daily return calculation, and CPI tabular parsing |
 | **numpy** | `2.5.5` | Numerical computing | Array manipulations, logarithmic transforms, and statistical aggregations |
+| **scipy** | transitive (`statsmodels`) | Statistical tests | `scipy.stats.pearsonr` for annual CPI vs Nifty return correlation |
 | **matplotlib** | `3.11.2` | Diagnostic plotting | Multi-panel diagnostic figures exported to publication PNG files |
 | **scikit-learn** | `1.9.1` | Evaluation metrics | Baseline mean squared error and scoring routines |
 
@@ -129,15 +129,13 @@ A common trap in quantitative finance is forcing machine learning algorithms ont
 
 ## 6. Step-by-Step Pipeline
 
-1. **Market Data Retrieval**: Query Yahoo Finance for `^NSEI` daily data for the fixed window 2014-01-01 to 2026-03-01 (last close 2026-02-27); check for missing values.
-2. **Stationarity & Unit Root Testing**: Run Augmented Dickey-Fuller tests on raw prices and simple daily returns to verify integration order $I(1)$.
-3. **Time Series Decomposition**: Apply multiplicative decomposition (statsmodels seasonal_decompose, period = 52) to weekly-average closes, separating trend, seasonal and residual components.
-4. **Autocorrelation Analysis**: Compute and plot ACF and PACF across 30 daily lags with 95% white-noise bounds ($\pm 1.96/\sqrt{N}$). Bar counts are computed against this flat bound; the shaded ACF band in the plot is the statsmodels default Bartlett band, which widens with lag, so counts read off the plot can differ.
-5. **ARIMA Model Specification**: Fit parsimonious $ARIMA(1,0,1)$ model:
-   $$r_t = c + \phi_1 r_{t-1} + \theta_1 \epsilon_{t-1} + \epsilon_t$$
-6. **Coefficient Testing & Forecast Evaluation**: Evaluate statistical significance of $\phi_1$ and $\theta_1$; generate a static multi-step and a one-step-ahead out-of-sample forecast and compare both with the zero and train-mean forecasts.
-7. **Macroeconomic CPI Analysis**: Parse `indianCPI_1960_feb26.csv` and compare 2014 to 2024 annual inflation with compounded yearly Nifty returns (11 complete calendar years).
-8. **Artifact Generation**: Export all diagnostic plots to the `output/` directory.
+1. **Market Data Retrieval & Cache (`run_econometrics.py`)**: Load cached daily `^NSEI` closes (`2014-01-02` to `2026-02-27`) from `data/nsei_2014_2026.csv`, or pass `--refresh` to re-download `2014-01-01`..`2026-03-01` via Yahoo Finance.
+2. **Dual Stationarity & Unit-Root Testing**: Run both ADF and KPSS (`regression="c"`) on raw prices, log prices, and simple daily returns to verify integration order $I(1)$ vs $I(0)$.
+3. **Time Series Decomposition & Calendar Seasonality**: Apply multiplicative decomposition (`seasonal_decompose`, `period = 52`) to weekly-average closes and run a formal OLS month-of-year F-test on daily log returns.
+4. **Autocorrelation & Volatility Clustering**: Compute ACF/PACF across 30 daily lags with 95% white-noise bounds ($\pm 1.96/\sqrt{N}$), Ljung-Box (returns & squared returns), and Engle's ARCH-LM test (10 lags).
+5. **ARIMA Grid Search & Forecast Evaluation**: Run an AIC/BIC grid over $ARIMA(p,0,q)$ ($p, q \in [0, 2]$) and benchmark $ARIMA(1,0,1)$ static and 1-step-ahead out-of-sample forecasts against zero and train-mean baselines.
+6. **Macroeconomic CPI Analysis**: Parse `indianCPI_1960_feb26.csv` and compare 2014 to 2024 annual World Bank inflation with compounded yearly Nifty returns (11 complete calendar years).
+7. **Artifact & README Sync**: Write `output/results.json`, export all diagnostic PNGs to `output/`, and sync the Section 8 results block in `README.md`.
 
 ---
 
@@ -190,20 +188,26 @@ _Generated by `run_econometrics.py` from `output/results.json`. Window: `2014-01
 
 ```text
 Nifty-Time-Series/
-├── run_econometrics.py         # Deterministic CLI reproduction, --check gate & README sync
-├── main.ipynb                  # Primary research notebook (EDA, ADF, ARIMA, CPI)
+├── .github/workflows/
+│   └── ci.yml                  # GitHub Actions CI (run_econometrics.py --check & pytest)
 ├── data/
 │   └── nsei_2014_2026.csv      # Cached Nifty 50 daily OHLCV (2014-01-02 to 2026-02-27)
+├── output/                     # Generated diagnostic visualizations & results.json
+│   ├── results.json            # Saved econometric test statistics & forecast metrics
+│   ├── nifty_overview.png      # 12-year price trajectory & daily returns
+│   ├── decomposition.png       # Seasonal and trend decomposition
+│   ├── acf_pacf.png            # Autocorrelation and Partial Autocorrelation plots
+│   ├── arima_forecast.png      # Out-of-sample ARIMA forecast vs actual realization
+│   └── inflation_analysis.png  # Yearly compounded Nifty return vs World Bank CPI, 2014 to 2024
+├── tests/
+│   └── test_econometrics.py    # Offline unit & README sync tests
+├── fresh_clone_test.sh         # Clean-clone verification script
 ├── indianCPI_1960_feb26.csv    # World Bank Indian Consumer Price Index dataset (1960–2024)
-├── requirements.txt            # Python dependencies (statsmodels, yfinance, etc.)
-├── Readme.md                   # Project documentation
-└── output/                     # Generated diagnostic visualizations & results.json
-    ├── results.json            # Saved econometric test statistics & forecast metrics
-    ├── nifty_overview.png      # 12-year price trajectory & daily returns
-    ├── decomposition.png       # Seasonal and trend decomposition
-    ├── acf_pacf.png            # Autocorrelation and Partial Autocorrelation plots
-    ├── arima_forecast.png      # Out-of-sample ARIMA forecast vs actual realization
-    └── inflation_analysis.png  # Yearly compounded Nifty return vs World Bank CPI, 2014 to 2024
+├── main.ipynb                  # Primary research notebook (EDA, ADF, ARIMA, CPI)
+├── requirements.txt            # Python dependencies (>= bounds)
+├── run_econometrics.py         # Deterministic CLI reproduction, --check gate & README sync
+├── LICENSE                     # MIT License
+└── README.md                   # Project documentation
 ```
 
 ---
@@ -212,8 +216,8 @@ Nifty-Time-Series/
 
 ### Prerequisites
 
-- Python: the recorded run used 3.15.2; exact package versions are in requirements.txt
-- Jupyter Notebook or JupyterLab
+- Python (tested on `3.15.2`; `requirements.txt` uses `>=` bounds and exact tested versions are recorded in `output/results.json`)
+- Jupyter Notebook or JupyterLab (optional — only needed to run `main.ipynb` interactively)
 
 ### 1. Environment Setup
 
@@ -237,8 +241,9 @@ pip install -r requirements.txt
 ### 2. Reproducible CLI & Verification
 
 ```bash
-python run_econometrics.py          # run full econometrics suite -> output/results.json, plots & Readme.md
-python run_econometrics.py --check  # fast offline verification (seconds)
+python run_econometrics.py            # run full econometrics suite -> output/results.json, plots & README.md
+python run_econometrics.py --refresh  # re-download 2014-01-01..2026-03-01 ^NSEI via yfinance if online
+python run_econometrics.py --check    # fast offline verification (seconds)
 python -m pytest -q
 ```
 
@@ -271,13 +276,7 @@ Select **Run All Cells**. The notebook will:
 
 ---
 
-## 12. Deployment
-
-As an econometric research notebook, this project does not run as a persistent server. It serves as an offline research artifact and analytical benchmark for production quant systems.
-
----
-
-## 13. Connected Portfolio Projects
+## 12. Connected Portfolio Projects
 
 - [Volatility Intelligence Platform](https://github.com/RaajitSingh1306/volatility-intelligence-platform)
 - [Nifty Sector Rotation](https://github.com/RaajitSingh1306/Nifty-Sector-Rotation)
@@ -285,7 +284,7 @@ As an econometric research notebook, this project does not run as a persistent s
 
 ---
 
-## 14. Limitations & Known Issues
+## 13. Limitations & Known Issues
 
 - **Linear Model Restriction**: Evaluates linear autoregression (ARIMA) only; does not test non-linear recurrent networks (LSTM/GRU) or Transformer architectures in this notebook.
 - **Descriptive Inflation Analysis**: The Indian CPI exploration (`2014–2024`, $n = 11$) is descriptive; it does not perform Johansen cointegration tests between monthly inflation indices and equity multiples.
@@ -293,20 +292,19 @@ As an econometric research notebook, this project does not run as a persistent s
 
 ---
 
-## 15. Roadmap / Future Expansion
+## 14. Roadmap / Future Expansion
 
-- [ ] **Dual Stationarity Testing**: Incorporate KPSS test suite side-by-side with ADF to classify series into trend-stationary, difference-stationary, or ambiguous.
 - [ ] **Johansen Cointegration & VECM**: Implement Vector Error Correction Models (VECM) between Indian CPI, G-Sec yields, and Nifty 50.
 - [ ] **GARCH Residual Bridge**: Add GARCH(1,1) diagnostic code directly to demonstrate the shift from return-level randomness to second-moment volatility clustering.
 - [ ] **Deep Learning Baseline**: Implement an LSTM baseline to empirically prove that deep neural networks also fail to beat the random-walk benchmark on daily raw returns.
 
 ---
 
-## 16. License & Disclaimer
+## 15. License & Disclaimer
 
 ### License
 
-This project is licensed under the [MIT License](https://opensource.org/licenses/MIT).
+This project is licensed under the [MIT License](LICENSE).
 
 ### Disclaimer
 
