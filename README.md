@@ -1,8 +1,8 @@
 # Nifty 50 Time Series Analysis & Return Predictability Research
 
 [![Empirical Econometrics](https://img.shields.io/badge/Econometrics-ADF%20%7C%20ARIMA-blue)](#8-results--evaluation)
-[![Stationarity](https://img.shields.io/badge/Returns%20Stationarity-p%20%3C%200.001-emerald)](#8-results--evaluation)
-[![EMH Verification](https://img.shields.io/badge/EMH%20Baseline-Consistent%20(Null%20Result)-purple)](#2-why-it-was-built)
+[![Stationarity](https://img.shields.io/badge/Returns%20Stationarity-p%20%3C%200.001-10b981)](#8-results--evaluation)
+[![EMH Verification](https://img.shields.io/badge/EMH%20Baseline-Consistent%20%28Null%20Result%29-purple)](#2-why-it-was-built)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](#15-license--disclaimer)
 
 An empirical quantitative econometrics research study and reproducible CLI (`run_econometrics.py`) investigating the predictability of daily **Nifty 50 (`^NSEI`)** prices and returns (`2014–2026`), alongside annual World Bank Indian CPI inflation (`1960–2024`, analysed for `2014–2024`). The project tests stationarity under **ADF + KPSS**, formal log-return calendar seasonality, and **ARIMA** order selection (`AIC`/`BIC` grid + out-of-sample forecasts). The core first-moment finding is an empirical **null result** ($R^2_{\text{OOS}} \approx 0$), paired with decisive **ARCH-LM** conditional heteroskedasticity ($p < 10^{-30}$) motivating volatility regime modeling downstream.
