@@ -9,6 +9,24 @@ An empirical quantitative econometrics research study and reproducible CLI (`run
 
 ---
 
+## Quick Start & Repo Layout
+
+```bash
+pip install -r requirements.txt
+python run_econometrics.py --check   # fast offline verification of results.json, CPI CSV & README sync
+python -m pytest -q                  # run offline unit tests
+python run_econometrics.py           # full reproduction -> output/results.json, plots & README.md
+```
+
+- `run_econometrics.py` — deterministic CLI econometrics suite, plot generator, `--check` gate, and README sync.
+- `main.ipynb` — interactive notebook mirror of the research workflow.
+- `data/nsei_2014_2026.csv` — cached Nifty 50 (`^NSEI`) daily OHLCV (`2014-01-02` to `2026-02-27`).
+- `indianCPI_1960_feb26.csv` — annual World Bank India CPI inflation (`1960–2024`).
+- `output/` — generated `results.json` and 5 diagnostic PNG plots.
+- `tests/test_econometrics.py` — offline unit & sync tests.
+
+---
+
 ## Table of Contents
 
 - [1. What This Project Does](#1-what-this-project-does)
