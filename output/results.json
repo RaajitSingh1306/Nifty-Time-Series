@@ -55,6 +55,11 @@
   "pacf_outside_of_30": 7,
   "acf_lag1": -0.014339558458218705,
   "ljungbox_p_returns_lag10": 1.514529505269699e-08,
+  "ljungbox_robust_returns_lag10": {
+    "stat": 10.520696652807336,
+    "p": 0.3960569035438928,
+    "lags": 10
+  },
   "ljungbox_p_squared_lag10": 0.0,
   "arch_lm_lag10": {
     "lm_stat": 834.6625749106638,

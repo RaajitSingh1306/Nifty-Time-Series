@@ -113,6 +113,26 @@ def calendar_seasonality_ftest(log_ret: pd.Series) -> dict:
     }
 
 
+def robust_ljungbox(series: pd.Series, max_lag: int = 10) -> dict:
+    """Heteroskedasticity-robust portmanteau Q* test (Lobato-Nankervis-Savin, 2001).
+
+    Under strong ARCH effects, standard Ljung-Box over-rejects; scaling each lag
+    autocorrelation by its heteroskedasticity-consistent variance estimate fixes this.
+    """
+    x = np.asarray(series.dropna(), dtype=float)
+    x = x - x.mean()
+    n = len(x)
+    denom = float(np.sum(x ** 2))
+    q_star = 0.0
+    for k in range(1, max_lag + 1):
+        c_k = float(np.sum(x[k:] * x[:-k])) / n
+        tau_k = float(np.sum((x[k:] ** 2) * (x[:-k] ** 2))) / n
+        if tau_k > 0:
+            q_star += (n * (c_k ** 2)) / tau_k
+    p_val = float(1.0 - stats.chi2.cdf(q_star, df=max_lag))
+    return {"stat": float(q_star), "p": p_val, "lags": int(max_lag)}
+
+
 def arima_grid_search(train_ret: pd.Series, max_p: int = 2, max_q: int = 2) -> dict:
     """Evaluate ARIMA(p,0,q) candidates up to (max_p, max_q) and return best AIC/BIC orders."""
     rows = []
@@ -240,7 +260,7 @@ def build_results_block(result: dict) -> str:
         "### Seasonality, Serial Dependence & ARIMA Order Selection",
         "",
         f"- **Formal Month-of-Year Seasonality F-Test on Log Returns**: $F = {seasonal['f_stat']:.3f}$, $p = {seasonal['f_pvalue']:.3f}$ ($R^2 = {seasonal['r2']:.4f}$) — **no statistically significant calendar seasonality** (`significant_5pct = {seasonal['significant_5pct']}`).",
-        f"- **ACF / PACF (30 lags)**: `{result['acf_outside_of_30']}/30` ACF and `{result['pacf_outside_of_30']}/30` PACF bars exceed flat 95% white-noise bounds ($\\pm 1.96/\\sqrt{{N}}$); lag-1 ACF is `{result['acf_lag1']:+.4f}` (Ljung-Box lag-10 $p = {result['ljungbox_p_returns_lag10']:.2e}$).",
+        f"- **ACF / PACF (30 lags)**: `{result['acf_outside_of_30']}/30` ACF and `{result['pacf_outside_of_30']}/30` PACF bars exceed flat 95% white-noise bounds ($\\pm 1.96/\\sqrt{{N}}$); lag-1 ACF is `{result['acf_lag1']:+.4f}` (standard Ljung-Box lag-10 $p = {result['ljungbox_p_returns_lag10']:.2e}$, which assumes constant variance and over-rejects under the strong ARCH effects below; heteroskedasticity-robust Lobato–Nankervis–Savin $Q^*(10) = {result['ljungbox_robust_returns_lag10']['stat']:.2f}$, $p = {result['ljungbox_robust_returns_lag10']['p']:.2f}$ — consistent with no linear predictability).",
         f"- **AIC / BIC Grid Search ($p, q \\in [0, 2]$)**: **BIC selects `ARIMA{grid['best_bic_order']}`** (`BIC = {grid['best_bic']:.1f}`), confirming a parsimonious constant-mean white-noise specification over higher-order ARMA terms (`best_aic_order = ARIMA{grid['best_aic_order']}`, `AIC = {grid['best_aic']:.1f}`).",
         f"- **ARIMA(1,0,1) Estimation & Forecast Benchmark** (80/20 chronological split): $\\phi_1 = {arima_params['ar']:.3f}$ ($p = {arima_params['ar_p']:.3f}$), $\\theta_1 = {arima_params['ma']:.3f}$ ($p = {arima_params['ma_p']:.3f}$) — weakly identified near-canceling roots. Static OOS RMSE `{result['rmse_arima']:.6f}` vs train-mean `{result['rmse_train_mean']:.6f}` ($R^2_{{\\text{{OOS}}}} = {result['oos_r2_vs_train_mean']:.2e}$); 1-step-ahead OOS RMSE `{result['rmse_one_step']:.6f}` ($R^2_{{\\text{{OOS}}}} = {result['oos_r2_one_step_vs_train_mean']:.4f}$), directional hit rate `{result['dir_acc_one_step']*100:.2f}%` vs always-up baseline `{result['up_day_share_test']*100:.2f}%`.",
         f"- **Conditional Heteroskedasticity Bridge (Engle ARCH-LM, 10 lags)**: $\\text{{LM}} = {arch_test['lm_stat']:.2f}$, $p = {arch_test['lm_pvalue']:.2e}$ (Ljung-Box on $r_t^2$ lag-10 $p = {result['ljungbox_p_squared_lag10']:.2e}$) — decisive second-moment volatility clustering, motivating GARCH/HAR/HMM modeling in `volatility-intelligence-platform`.",
@@ -342,6 +362,7 @@ def run_all(refresh: bool = False) -> dict:
         "pacf_outside_of_30": int((np.abs(pacf_values) > bound).sum()),
         "acf_lag1": float(acf_values[0]),
         "ljungbox_p_returns_lag10": float(acorr_ljungbox(returns, lags=[10])["lb_pvalue"].iloc[0]),
+        "ljungbox_robust_returns_lag10": robust_ljungbox(returns, max_lag=10),
         "ljungbox_p_squared_lag10": float(acorr_ljungbox(returns ** 2, lags=[10])["lb_pvalue"].iloc[0]),
         "arch_lm_lag10": {
             "lm_stat": float(arch_lm),
