@@ -1,6 +1,6 @@
 # Nifty 50 Time Series Analysis & Return Predictability Research
 
-**Status:** Working   ·   **Demo:** none (research script & Jupyter notebook)
+**Status:** Working   ·   **Demo:** none (research script & Jupyter notebook)   ·   **Repo:** [GitHub](https://github.com/RaajitSingh1306/Nifty-Time-Series)
 
 Tests whether Nifty 50 (`^NSEI`) daily returns exhibit linear predictability or seasonality (`2014-01-02` to `2026-02-27`, `2,988` closes), and compares annual returns against World Bank Indian CPI (`2014–2024`, `n = 11`). **Headline null result:** `BIC` selects `ARIMA(0,0,0)` and 1-step-ahead `ARIMA(1,0,1)` achieves **OOS R² = 0.0006** (`53.18%` hit rate vs `53.18%` always-up baseline), while Engle's ARCH-LM test strongly rejects homoskedasticity (**`LM = 834.66`, `p = 7.26e-173`**), motivating volatility modeling in `volatility-intelligence-platform`.
 
